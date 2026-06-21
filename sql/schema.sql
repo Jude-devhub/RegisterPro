@@ -1,6 +1,6 @@
 -- Create database
-CREATE DATABASE IF NOT EXISTS vault_db;
-\c vault_db;
+CREATE DATABASE IF NOT EXISTS registerpro;
+\c registerpro;
 
 -- Create ENUM types
 CREATE TYPE user_role AS ENUM ('TELLER', 'HEAD_CASHIER', 'ADMIN');

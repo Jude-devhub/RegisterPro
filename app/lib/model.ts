@@ -1,30 +1,8 @@
-import { query, transaction } from './db';
+import { User, Transaction, Vault, CashRequest} from '../types/index';
 import bcrypt from 'bcryptjs';
+import { query } from './db';
 
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: 'TELLER' | 'HEAD_CASHIER' | 'ADMIN';
-  teller_id?: string;
-  cash_balance: number;
-  created_at: Date;
-  is_active: boolean;
-}
 
-export interface Transaction {
-  id: string;
-  transaction_type: 'CASH_IN' | 'CASH_OUT' | 'TRANSFER' | 'ADJUSTMENT';
-  amount: number;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED';
-  reason?: string;
-  sender_id: string;
-  receiver_id?: string;
-  approved_by_id?: string;
-  created_at: Date;
-  processed_at?: Date;
-  reference_number: string;
-}
 
 export const UserModel = {
   async findByEmail(email: string): Promise<User | null> {

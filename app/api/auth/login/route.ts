@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { prisma } from '@/lib/db';
+import { UserModel } from '@/app/lib/model';
+import { cookies } from 'next/headers';
+import { SignJWT } from 'jose';
 
 export async function POST(request: Request) {
   try {
@@ -14,87 +15,78 @@ export async function POST(request: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase().trim() },
-    });
+    const user = await UserModel.findByEmail(email);
 
     if (!user) {
       return NextResponse.json(
-        { error: 'Invalid credentials' },
+        { error: 'Invalid email or password' },
         { status: 401 }
       );
     }
 
-    // Check if user is active
-    if (!user.isActive) {
-      return NextResponse.json(
-        { error: 'Account has been disabled' },
-        { status: 403 }
-      );
-    }
-
-    // Compare password
-    const isValid = await bcrypt.compare(
+    const isMatch = await bcrypt.compare(
       password,
-      user.passwordHash
+      user.password_hash
     );
 
-    if (!isValid) {
+    if (!isMatch) {
       return NextResponse.json(
-        { error: 'Invalid credentials' },
+        { error: 'Invalid email or password' },
         { status: 401 }
       );
     }
+    // Create JWT token
+    const token = await new SignJWT({
+      id: user.id,
+      email: user.email,
+      role: user.role
+    })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuedAt()
+      .setExpirationTime('7d')
+      .sign(new TextEncoder().encode(process.env.JWT_SECRET));
 
-    // Update last login
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        lastLogin: new Date(),
-      },
-    });
-
-    // Generate JWT
-    const token = jwt.sign(
-      {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        tellerId: user.tellerId,
-      },
-      process.env.JWT_SECRET!,
-      {
-        expiresIn: '24h',
-      }
-    );
-
-    const response = NextResponse.json({
-      success: true,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        tellerId: user.tellerId,
-        cashBalance: Number(user.cashBalance),
-      },
-    });
-
-    response.cookies.set('token', token, {
+    // Set token in HTTP-only cookie
+    (await cookies()).set({
+      name: 'token',  
+      value: token,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 7,
       path: '/',
-      maxAge: 60 * 60 * 24, // 24 hours
     });
 
-    return response;
+    return NextResponse.json(
+      {
+        success: true,
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          
+        },
+      },
+      { status: 200 }
+    );
+
+
+
   } catch (error) {
-    console.error('Login Error:', error);
+    console.error(error);
 
     return NextResponse.json(
-      { error: 'Login failed' },
+      { error: 'Internal Server Error' },
       { status: 500 }
     );
   }
+
+
+
+
+
+
+
+
 }

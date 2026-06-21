@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { verifyToken } from '@/app/lib/auth'; // you will implement this
+import { jwtVerify } from 'jose';
+import { UserModel } from '@/app/lib/model';
 
 export async function GET() {
   try {
@@ -8,18 +9,25 @@ export async function GET() {
 
     if (!token) {
       return NextResponse.json(
-        { user: null },
+        { error: 'Unauthorized' },
         { status: 401 }
       );
     }
 
-    // Verify token & get user payload
-    const user = await verifyToken(token);
+    const secret = new TextEncoder().encode(
+      process.env.JWT_SECRET
+    );
+
+    const { payload } = await jwtVerify(token, secret);
+
+    const user = await UserModel.findById(
+      payload.id as string
+    );
 
     if (!user) {
       return NextResponse.json(
-        { user: null },
-        { status: 401 }
+        { error: 'User not found' },
+        { status: 404 }
       );
     }
 
@@ -29,14 +37,15 @@ export async function GET() {
         email: user.email,
         name: user.name,
         role: user.role,
-        tellerId: user.tellerId ?? null,
-        cashBalance: user.cashBalance ?? 0,
+        
       },
     });
   } catch (error) {
+    console.error('Auth Error:', error);
+
     return NextResponse.json(
-      { user: null },
-      { status: 500 }
+      { error: 'Unauthorized' },
+      { status: 401 }
     );
   }
 }

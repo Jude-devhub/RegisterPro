@@ -22,7 +22,7 @@ interface AuthContextType {
   loading: boolean;
   setUser: (user: User | null) => void;
   logout: () => Promise<void>;
-  login: string;
+  
 }
 
 

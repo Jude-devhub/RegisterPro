@@ -1,28 +1,48 @@
 'use client';
 
-import { useState } from 'react';
-import { useAuth } from '@/app/contexts/AuthContext';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FaUser, FaLock } from 'react-icons/fa';
+import {User} from '@/app/types/index'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login, user } = useAuth();
+  const [user, setUser] = useState<User | null>(null);
+  
   const router = useRouter();
+  // Simulate fetching user from context or global state
+  useEffect(() => {
+    // Replace with actual user fetching logic
+    const fetchUser = async () => {
+      // Simulate API call to get current user
+      const response = await fetch('/api/auth/me');
+      if (response.ok) {
+        const userData = await response.json();
+        setUser(userData);
+      }
 
-  // Redirect if already logged in
+    };
+    fetchUser();
+  }, []);
+
+  //Redirect if already logged in
+useEffect(() => {
   if (user) {
-    router.push(user.role === 'HEAD_CASHIER' ? '/dashboard/head-cashier' : '/dashboard/teller');
-    return null;
+    router.replace(
+      user.role === 'HEAD_CASHIER'
+        ? '/dashboard/head-cashier'
+        : '/dashboard/teller'
+    );
   }
+}, [user, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      await login(email, password);
+      //await login(email, password);
+      alert(`Logged in as with role completely bypassing authentication for demo purposes.`);
     } finally {
       setLoading(false);
     }
@@ -46,7 +66,7 @@ export default function LoginPage() {
               Email
             </label>
             <div className="relative">
-              <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+             
               <input
                 type="email"
                 value={email}
@@ -63,7 +83,7 @@ export default function LoginPage() {
               Password
             </label>
             <div className="relative">
-              <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              
               <input
                 type="password"
                 value={password}
